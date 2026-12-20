@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "pr": { "number": 4382, "title": "feat(request): add cloneRawRequest utility for request cloning", "repo": "honojs/hono" },
+  "summary": "A validator reads the request body, so libraries that need the raw request fail; this adds a helper that rebuilds it from Hono's body cache. Reasons are inferred from the diff.",
+  "reasons_inferred": true,
+  "steps": [
+    {
+      "title": "Rebuild a request whose body was already read",
+      "file": "src/request.ts",
+      "lines": [458, 487],
+      "risk": "medium",
+      "explain": "`cloneRawRequest` uses the native `clone()` while the body is unread. After that it builds a new `Request` from the cached body, and throws if nothing was cached.",
+      "doubt": "Headers are copied from the original while the body is rebuilt from a parsed cache, so the new body may not match the original bytes.",
+      "say": [
+        { "text": "If the body has not been read yet, a normal clone is enough.", "lines": [459, 461], "focus": "req.raw.clone()" },
+        { "text": "Otherwise it looks for a cached copy. With none, it throws a clear error.", "lines": [463, 469], "focus": "if (!cacheKey)" },
+        { "text": "Then it builds a new request from the cached body and the original settings. One doubt: the bytes may differ from what arrived.", "lines": [471, 486], "focus": "body: await req[cacheKey](),"}
+      ]
+    },
+    {
+      "title": "Prove it works after validation",
+      "file": "src/validator/validator.test.ts",
+      "lines": [1212, 1246],
+      "risk": "low",
+      "explain": "The new tests validate a body first, then clone the request and read it again.",
+      "say": [
+        { "text": "The test validates a body first, which reads it.", "lines": [1216, 1218], "focus": "validator('json', (data) => data)," },
+        { "text": "Then it clones the request and reads the body a second time.", "lines": [1220, 1221], "focus": "await cloneRawRequest(c.req)" }
+      ]
+    }
+  ],
+  "checks": [ "Try it with a multipart upload, where the boundary header must still match the rebuilt body." ],
+  "skipped_files": [ { "file": "src/request.test.ts", "reason": "unit tests for the same helper" } ]
+}

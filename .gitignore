@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Build and test output
+*.zip
+dist/
+*.mp3
+*.wav
+publish.log
+
+# Kokoro model files (~350 MB; download with scripts/tts.py --download)
+*.onnx
+voices-*.bin
+
+# Secrets and local settings
+.env
+.env.*
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+node_modules/
