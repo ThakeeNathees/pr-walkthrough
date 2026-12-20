@@ -15,6 +15,10 @@ def main():
     tour = load_json(wd / "tour.json", "tour")
     diff = load_json(wd / "diff.json", "diff (run diff.py first)")
     pr = {**diff.get("meta", {}), **(tour.get("pr") or {})}  # the tour wins, the diff fills gaps
+    if not str(pr.get("url") or "").startswith("https://") and pr.get("repo") and pr.get("number"):
+        pr["url"] = f"https://github.com/{pr['repo']}/pull/{pr['number']}"
+    if not str(pr.get("url") or "").startswith("https://"):
+        pr.pop("url", None)  # never put another kind of link on the page
     tour["pr"] = pr
     steps = full_steps(tour)
 

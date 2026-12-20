@@ -27,6 +27,7 @@ header{color-scheme:dark;background:#111a1f;color:#e8eef0;border-bottom:1px soli
 .tag{display:inline-block;background:#ff4b3e;color:#fff;font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:2px;text-decoration:none}
 h1{font:600 clamp(26px,3.2vw,34px)/1.15 "Source Serif 4",Georgia,serif;margin:14px 0 0;text-wrap:pretty}
 .meta{color:#a3b0b8;font-size:13px;white-space:nowrap;margin-left:auto}
+.prlink{display:inline-block;margin-top:10px;color:#7cc4ff;font-size:13px;overflow-wrap:anywhere}
 .meta b{color:#4fd063}.meta i{color:#ff7b72;font-style:normal;font-weight:600}
 .lede{margin:14px 0 0;color:#a3b0b8;font-size:15px;line-height:1.5}
 .lede code{background:#1b272e;border:0;padding:2px 4px}
@@ -156,6 +157,7 @@ h1{font:600 clamp(26px,3.2vw,34px)/1.15 "Source Serif 4",Georgia,serif;margin:14
       <a class="tag" id="tag" target="_blank" rel="noopener" hidden></a>
       <h1 id="title"></h1>
       <p class="lede" id="lede"></p>
+      <a class="prlink" id="prlink" target="_blank" rel="noopener" hidden></a>
     </div>
     <div class="meta" id="meta"></div>
   </div>
@@ -203,10 +205,11 @@ let started = false;   // the reader has pressed play or moved between steps
 // ---------- header ----------
 document.title = (pr.number ? `PR #${pr.number} · ` : "") + (pr.title || "walkthrough");
 $("title").textContent = pr.title || "Pull request walkthrough";
-if (pr.number) { $("tag").textContent = "PR #" + pr.number; $("tag").hidden = false; if (pr.url) $("tag").href = pr.url; }
+if (pr.number) { $("tag").textContent = "PR #" + pr.number; $("tag").hidden = false; if (pr.url) { $("tag").href = pr.url; $("tag").textContent += " ↗"; } }
 const add = FL.reduce((n, f) => n + f.add, 0), del = FL.reduce((n, f) => n + f.del, 0);
 $("meta").innerHTML = `${FL.length} files · <b>+${add}</b> <i>−${del}</i>`;
 $("lede").innerHTML = md(T.summary) + (T.reasons_inferred ? " <em>(Reasons inferred from the diff.)</em>" : "");
+if (pr.url) { $("prlink").href = pr.url; $("prlink").textContent = pr.url.replace("https://", "") + " ↗"; $("prlink").hidden = false; }
 $("voice").textContent = D.audio ? `Narration: ${D.voice}` : "Narration: browser voice";
 
 // ---------- file tree ----------
