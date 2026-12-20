@@ -58,13 +58,13 @@ h1{font:600 clamp(26px,3.2vw,34px)/1.15 "Source Serif 4",Georgia,serif;margin:14
 
 .files{position:relative;padding:12px 16px 60vh}
 .file{border:1px solid var(--line);border-radius:6px;margin-bottom:16px;background:var(--card)}
-.fhead{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--soft);border-bottom:1px solid var(--line);border-radius:6px 6px 0 0;font:12.5px "JetBrains Mono",monospace}
+.fhead{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 10px;background:var(--soft);border-bottom:1px solid var(--line);border-radius:6px 6px 0 0;font:12.5px "JetBrains Mono",monospace}
 .file.closed .fhead{border-bottom:0;border-radius:6px}
 .fhead .tog{width:24px;height:24px;border-radius:4px;color:var(--mute)}
 .fhead .tog:hover{background:var(--line)}
-.fhead .nm{flex:1;overflow-wrap:anywhere}
-.fhead .st{font:12px Inter,sans-serif;color:var(--mute);white-space:nowrap}
-.fhead label{font:12px Inter,sans-serif;display:flex;gap:5px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:2px 8px;background:var(--card);cursor:pointer;white-space:nowrap}
+.fhead .nm{flex:1 1 16em;min-width:0;overflow-wrap:anywhere}
+.fhead .st{flex:0 1 auto;min-width:0;font:12px Inter,sans-serif;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fhead label{margin-left:auto;font:12px Inter,sans-serif;display:flex;gap:5px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:2px 8px;background:var(--card);cursor:pointer;white-space:nowrap}
 .file.closed .fbody{display:none}
 .skipnote{padding:10px 14px;color:var(--mute);font-size:13px}
 .fbody{font:12px/20px "JetBrains Mono",ui-monospace,monospace;overflow:hidden;border-radius:0 0 6px 6px}
