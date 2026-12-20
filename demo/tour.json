@@ -1,0 +1,454 @@
+{
+ "version": 1,
+ "pr": {
+  "number": 20916,
+  "title": "feat: forward browser console logs and errors to dev server terminal",
+  "url": "https://github.com/vitejs/vite/pull/20916",
+  "base": "main",
+  "head_sha": "7b9a8195c4e521c840dce1a030190cd9fa5e7c7a",
+  "repo": "vitejs/vite"
+ },
+ "summary": "Browser errors and console logs now appear in the Vite dev server terminal, mapped back to source.",
+ "reasons_inferred": true,
+ "steps": [
+  {
+   "title": "The goal: browser errors in your terminal",
+   "file": "docs/config/server-options.md",
+   "lines": [
+    232,
+    263
+   ],
+   "risk": "context",
+   "explain": "A new `server.forwardConsole` option sends browser errors and console calls to the dev server's terminal, with the source line that threw.",
+   "say": [
+    {
+     "text": "Start with what you get. Errors from the browser now show up in the terminal that runs Vite.",
+     "lines": [
+      232,
+      232
+     ],
+     "focus": "Forward browser runtime events"
+    },
+    {
+     "text": "You can forward uncaught errors, and choose which console levels come along.",
+     "lines": [
+      234,
+      236
+     ],
+     "focus": "logLevels"
+    },
+    {
+     "text": "And it points at your source line, not at the compiled code.",
+     "lines": [
+      253,
+      263
+     ],
+     "focus": "testError src/main.ts:20:8"
+    }
+   ]
+  },
+  {
+   "title": "In the browser: wrap console and listen for errors",
+   "file": "packages/vite/src/shared/forwardConsole.ts",
+   "lines": [
+    60,
+    85
+   ],
+   "risk": "medium",
+   "explain": "Each chosen `console` method is replaced by one that calls the original and then sends the message. `error` and `unhandledrejection` listeners cover uncaught failures.",
+   "say": [
+    {
+     "text": "It all begins in the browser. Each chosen console method is wrapped. The original still runs, then a copy is sent.",
+     "lines": [
+      60,
+      69
+     ],
+     "focus": "original(...args)"
+    },
+    {
+     "text": "Uncaught errors are picked up by a window listener.",
+     "lines": [
+      71,
+      80
+     ],
+     "focus": "window.addEventListener('error'"
+    },
+    {
+     "text": "Rejected promises that nobody handled get their own listener.",
+     "lines": [
+      82,
+      84
+     ],
+     "focus": "unhandledrejection"
+    }
+   ]
+  },
+  {
+   "title": "The client turns it on over the hot reload socket",
+   "file": "packages/vite/src/client/client.ts",
+   "lines": [
+    200,
+    202
+   ],
+   "risk": "low",
+   "explain": "The Vite client calls the setup with the same transport it uses for hot module replacement, so no new connection is needed.",
+   "say": [
+    {
+     "text": "Vite already has a socket to the server, for hot reload.",
+     "lines": [
+      200,
+      200
+     ],
+     "focus": "transport.connect!"
+    },
+    {
+     "text": "The forwarder reuses it. No new connection is opened.",
+     "lines": [
+      202,
+      202
+     ],
+     "focus": "setupForwardConsoleHandler(transport, forwardConsole)"
+    }
+   ]
+  },
+  {
+   "title": "How the browser learns the settings",
+   "file": "packages/vite/src/node/plugins/clientInjections.ts",
+   "lines": [
+    115,
+    136
+   ],
+   "risk": "low",
+   "explain": "The resolved option is written into the client bundle by replacing a placeholder, like the other client settings.",
+   "say": [
+    {
+     "text": "The browser has no config file, so the server writes the settings into the client script.",
+     "lines": [
+      115,
+      117
+     ],
+     "focus": "escapeReplacement"
+    },
+    {
+     "text": "A placeholder is swapped for the real value when the client is served.",
+     "lines": [
+      136,
+      136
+     ],
+     "focus": "__SERVER_FORWARD_CONSOLE__"
+    }
+   ]
+  },
+  {
+   "title": "Defaults: on by itself for AI agents",
+   "file": "packages/vite/src/node/server/index.ts",
+   "lines": [
+    268,
+    297
+   ],
+   "risk": "high",
+   "explain": "Unset means on only when `@vercel/detect-agent` sees a coding agent. `true` forwards unhandled errors plus `error` and `warn`. An object with no `logLevels` forwards only errors. Resolving options became async for this.",
+   "say": [
+    {
+     "text": "Now the surprising part. If you set nothing, it turns on only when an AI coding agent is running Vite.",
+     "lines": [
+      271,
+      271
+     ],
+     "focus": "determineAgent"
+    },
+    {
+     "text": "Set it to true and you get uncaught errors, plus console error and warn.",
+     "lines": [
+      281,
+      286
+     ],
+     "focus": "logLevels: ['error', 'warn']"
+    },
+    {
+     "text": "Pass an object without log levels, and no console calls are forwarded at all.",
+     "lines": [
+      289,
+      290
+     ],
+     "focus": "value.logLevels ?? []"
+    }
+   ],
+   "doubt": "Page text, including output from third-party scripts, now reaches a terminal that an AI agent reads, by default. Treat it as untrusted input."
+  },
+  {
+   "title": "Register the server side, client environment only",
+   "file": "packages/vite/src/node/plugins/index.ts",
+   "lines": [
+    102,
+    104
+   ],
+   "risk": "low",
+   "explain": "The receiving plugin is added only when the feature is enabled, and only for the `client` environment.",
+   "say": [
+    {
+     "text": "On the server, one new plugin receives the messages.",
+     "lines": [
+      102,
+      102
+     ],
+     "focus": "for now client only"
+    },
+    {
+     "text": "It is added only when enabled, and only listens to the browser environment.",
+     "lines": [
+      103,
+      104
+     ],
+     "focus": "environments: ['client']"
+    }
+   ]
+  },
+  {
+   "title": "Receive each message and print it",
+   "file": "packages/vite/src/node/plugins/forwardConsole.ts",
+   "lines": [
+    19,
+    50
+   ],
+   "risk": "medium",
+   "explain": "The plugin listens for the custom event. Errors are formatted; console calls are printed with a dim level tag through Vite's logger.",
+   "say": [
+    {
+     "text": "Here is the other end of the socket.",
+     "lines": [
+      22,
+      22
+     ],
+     "focus": "environment.hot.on"
+    },
+    {
+     "text": "Errors are formatted with a stack trace before printing.",
+     "lines": [
+      23,
+      30
+     ],
+     "focus": "formatError(payload, environment, sourceMapCache)"
+    },
+    {
+     "text": "Plain console calls get a small level tag and go to the matching log level.",
+     "lines": [
+      31,
+      46
+     ],
+     "focus": "[console."
+    }
+   ]
+  },
+  {
+   "title": "Map compiled positions back to your source",
+   "file": "packages/vite/src/node/plugins/forwardConsole.ts",
+   "lines": [
+    63,
+    110
+   ],
+   "risk": "high",
+   "explain": "The browser's stack points at served code. Each entry is matched to a module in the graph and mapped through its source map, which is cached.",
+   "say": [
+    {
+     "text": "The browser reports positions in served code, so each address is matched to a module the server knows.",
+     "lines": [
+      63,
+      84
+     ],
+     "focus": "getUrlId"
+    },
+    {
+     "text": "Then its source map is found, including maps that are not inline.",
+     "lines": [
+      90,
+      103
+     ],
+     "focus": "extractSourcemapFromFile"
+    },
+    {
+     "text": "Maps are cached and never cleared. After you edit a file, I would expect the lines to be off.",
+     "lines": [
+      86,
+      88
+     ],
+     "focus": "sourceMapCache.has(id)"
+    }
+   ],
+   "doubt": "`sourceMapCache` is keyed by module id and never invalidated. After a file is edited, a later error may be mapped with the old source map. Inferred from the code, not reproduced."
+  },
+  {
+   "title": "A side change so source maps load synchronously",
+   "file": "packages/vite/src/node/server/sourcemap.ts",
+   "lines": [
+    153,
+    178
+   ],
+   "risk": "medium",
+   "explain": "`extractSourcemapFromFile` is now synchronous and exported, because the stack parser expects an immediate answer.",
+   "say": [
+    {
+     "text": "This file seems unrelated, until you see why. The stack parser needs an answer immediately.",
+     "lines": [
+      153,
+      156
+     ],
+     "focus": "export function extractSourcemapFromFile"
+    },
+    {
+     "text": "So reading a source map from disk is now synchronous, for every caller.",
+     "lines": [
+      175,
+      178
+     ],
+     "focus": "fs.readFileSync"
+    }
+   ],
+   "doubt": "The same function is used when transforming files, which now blocks while reading an external source map."
+  },
+  {
+   "title": "Print a code frame at your line",
+   "file": "packages/vite/src/node/plugins/forwardConsole.ts",
+   "lines": [
+    112,
+    139
+   ],
+   "risk": "medium",
+   "explain": "The first stack entry whose file is in the module graph and on disk gets a code frame.",
+   "say": [
+    {
+     "text": "It picks the first entry that is a real file the server has transformed.",
+     "lines": [
+      112,
+      118
+     ],
+     "focus": "const nearest"
+    },
+    {
+     "text": "Every entry is listed with a path relative to your project.",
+     "lines": [
+      125,
+      132
+     ],
+     "focus": "path.relative"
+    },
+    {
+     "text": "And that one gets the lines of code around the error.",
+     "lines": [
+      133,
+      137
+     ],
+     "focus": "generateCodeFrame"
+    }
+   ]
+  },
+  {
+   "title": "Format arguments the way the console would",
+   "file": "packages/vite/src/shared/forwardConsole.ts",
+   "lines": [
+    101,
+    158
+   ],
+   "risk": "low",
+   "explain": "A small copy of Vitest's formatter handles `%s`, `%d`, `%o`, `%c` and circular objects without a dependency.",
+   "say": [
+    {
+     "text": "Back in the browser, one detail. Console calls can use format codes.",
+     "lines": [
+      101,
+      101
+     ],
+     "focus": "%[sdjifoOc%]"
+    },
+    {
+     "text": "They are filled in here, so the terminal reads like the browser console.",
+     "lines": [
+      110,
+      135
+     ],
+     "focus": "switch (specifier)"
+    },
+    {
+     "text": "Leftover arguments are added at the end.",
+     "lines": [
+      150,
+      156
+     ],
+     "focus": "stringifyConsoleArg(arg)"
+    }
+   ]
+  }
+ ],
+ "checks": [
+  "Edit a file, trigger a second error, and check the reported line is still right.",
+  "Decide whether default-on for AI agents is acceptable when pages run third-party scripts.",
+  "Try a very chatty `console.log` with `logLevels: ['log']` and watch terminal noise."
+ ],
+ "wrapup_say": "That is the whole feature: capture in the browser, send over the hot reload socket, and map it back to your source on the server.",
+ "skipped_files": [
+  {
+   "file": "packages/vite/LICENSE.md",
+   "reason": "dependency and project metadata"
+  },
+  {
+   "file": "packages/vite/package.json",
+   "reason": "dependency and project metadata"
+  },
+  {
+   "file": "packages/vite/src/node/config.ts",
+   "reason": "types and one-line wiring"
+  },
+  {
+   "file": "packages/vite/src/node/server/transformRequest.ts",
+   "reason": "types and one-line wiring"
+  },
+  {
+   "file": "packages/vite/src/shared/__tests__/forwardConsole.spec.ts",
+   "reason": "tests and test playground"
+  },
+  {
+   "file": "packages/vite/src/shared/tsconfig.json",
+   "reason": "dependency and project metadata"
+  },
+  {
+   "file": "packages/vite/types/customEvent.d.ts",
+   "reason": "types and one-line wiring"
+  },
+  {
+   "file": "playground/forward-console/__test__/forward-console.spec.ts",
+   "reason": "tests and test playground"
+  },
+  {
+   "file": "playground/forward-console/fixtures/throw-dep/index.js",
+   "reason": "tests and test playground"
+  },
+  {
+   "file": "playground/forward-console/fixtures/throw-dep/package.json",
+   "reason": "tests and test playground"
+  },
+  {
+   "file": "playground/forward-console/index.html",
+   "reason": "tests and test playground"
+  },
+  {
+   "file": "playground/forward-console/package.json",
+   "reason": "tests and test playground"
+  },
+  {
+   "file": "playground/forward-console/src/main.ts",
+   "reason": "tests and test playground"
+  },
+  {
+   "file": "playground/forward-console/vite.config.ts",
+   "reason": "tests and test playground"
+  },
+  {
+   "file": "playground/hmr/__tests__/hmr.spec.ts",
+   "reason": "tests and test playground"
+  },
+  {
+   "file": "pnpm-lock.yaml",
+   "reason": "dependency and project metadata"
+  }
+ ]
+}

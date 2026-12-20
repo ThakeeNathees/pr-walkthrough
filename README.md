@@ -154,6 +154,7 @@ SKILL.md            instructions for the agent
 template.html       the page (fixed; build.py fills in the data)
 tour.schema.json    the shape of tour.json
 examples/           a complete tour for a real PR
+demo/               the live demo's data (vitejs/vite#20916); build.sh rebuilds it from template.html
 scripts/
   workdir.py        prints (or --clean removes) the work folder for this checkout
   diff.py           diff -> diff.json in the work folder (+ hunk ranges to reference)
@@ -180,6 +181,12 @@ python3 scripts/validate.py
 python3 scripts/tts.py            # optional: narration
 python3 scripts/build.py          # page: $PRW_WORK_DIR/dist/index.html
 ```
+
+### The live demo
+
+The [live demo](https://thakeenathees.github.io/pr-walkthrough/) is built from `template.html` and
+the data in `demo/` by `.github/workflows/demo.yml` on every push to `main`, so a template change
+updates the demo in the same pull request. Build it locally with `demo/build.sh <folder>`.
 
 ## License
 
